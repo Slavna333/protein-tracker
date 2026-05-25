@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FAF3F0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Protein">
+<title>Protein Tracker</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#FAF3F0;overscroll-behavior:none}
+:root{
+  --rose:#E8B4B8;--rose-dark:#C4777D;--blush:#F5E6E8;--blush-mid:#F0D4D8;
+  --beige:#FAF3F0;--beige-border:#EDD8D2;--text:#6B4F52;--text-light:#9B7A7E;
+  --card-bg:#FFFAF9;--goal-color:#C4777D
+}
+.wrap{padding:16px;padding-bottom:100px;background:var(--beige);min-height:100vh;max-width:520px;margin:0 auto}
+h2{font-size:16px;font-weight:500;color:var(--text);margin-bottom:12px}
+.card{background:var(--card-bg);border:0.5px solid var(--beige-border);border-radius:16px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:4px;flex:1;min-width:80px}
+label{font-size:12px;color:var(--text-light)}
+input[type=number],input[type=text]{border:0.5px solid var(--beige-border);border-radius:8px;padding:9px 10px;font-size:16px;color:var(--text);background:var(--blush);outline:none;width:100%}
+input[type=number]:focus,input[type=text]:focus{border-color:var(--rose-dark)}
+.btn{border:0.5px solid var(--rose-dark);border-radius:8px;padding:10px 18px;font-size:14px;font-weight:500;color:var(--goal-color);background:transparent;cursor:pointer;transition:background .15s}
+.btn:active{background:var(--blush-mid)}
+.btn-add{background:var(--rose-dark);color:#fff;border-color:var(--rose-dark)}
+.btn-add:active{opacity:.85}
+.btn-sm{padding:6px 12px;font-size:13px;border-radius:8px}
+.ring-wrap{display:flex;align-items:center;gap:20px}
+.ring-info{display:flex;flex-direction:column;gap:4px}
+.ring-val{font-size:28px;font-weight:500;color:var(--text)}
+.ring-sub{font-size:13px;color:var(--text-light)}
+.log-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:0.5px solid var(--blush-mid)}
+.log-item:last-child{border-bottom:none}
+.log-name{font-size:14px;color:var(--text)}
+.log-g{font-size:14px;font-weight:500;color:var(--goal-color)}
+.del-btn{background:none;border:none;color:var(--text-light);cursor:pointer;font-size:18px;padding:4px 8px;border-radius:6px;line-height:1}
+.del-btn:active{color:var(--rose-dark);background:var(--blush)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{border:0.5px solid var(--beige-border);border-radius:8px;padding:8px 16px;font-size:13px;color:var(--text-light);background:transparent;cursor:pointer}
+.tab.active{background:var(--rose-dark);color:#fff;border-color:var(--rose-dark)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat-card{background:var(--blush);border-radius:10px;padding:10px;text-align:center}
+.stat-val{font-size:18px;font-weight:500;color:var(--text)}
+.stat-lbl{font-size:11px;color:var(--text-light);margin-top:2px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-cell{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-light)}
+.cal-cell.has-data{background:var(--rose);color:#fff}
+.cal-cell.goal-met{background:var(--rose-dark);color:#fff}
+.cal-cell.empty{background:var(--blush)}
+.cal-cell.no-month{opacity:0}
+.mode-toggle{display:flex;gap:6px;margin-bottom:12px}
+.mode-btn{flex:1;border:0.5px solid var(--beige-border);border-radius:8px;padding:9px;font-size:13px;color:var(--text-light);background:transparent;cursor:pointer;text-align:center}
+.mode-btn.active{background:var(--blush-mid);border-color:var(--rose);color:var(--text)}
+.section{display:none}
+.section.active{display:block}
+.goal-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.goal-row input{max-width:80px}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card-bg);border-top:0.5px solid var(--beige-border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 0;gap:3px;font-size:11px;color:var(--text-light);background:none;border:none;cursor:pointer}
+.nav-btn.active{color:var(--rose-dark)}
+.nav-icon{font-size:20px;line-height:1}
+.page{display:none}
+.page.active{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="page active" id="pageTday">
+    <h2 style="font-size:18px;margin-bottom:14px">Today</h2>
+    <div class="card">
+      <div class="goal-row">
+        <label style="flex:0 0 auto">Daily goal, g:</label>
+        <input type="number" id="goalInput" value="90" min="1" max="500" style="max-width:80px">
+        <button class="btn btn-sm" onclick="saveGoal()">Save</button>
+      </div>
+      <div class="ring-wrap">
+        <svg width="110" height="110" viewBox="0 0 110 110">
+          <circle cx="55" cy="55" r="44" fill="none" stroke="#F0D4D8" stroke-width="12"/>
+          <circle id="ringArc" cx="55" cy="55" r="44" fill="none" stroke="#C4777D" stroke-width="12"
+            stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="276.46"
+            transform="rotate(-90 55 55)" style="transition:stroke-dashoffset .5s"/>
+          <text x="55" y="51" text-anchor="middle" font-size="16" font-weight="500" fill="#6B4F52" id="ringPct">0%</text>
+          <text x="55" y="65" text-anchor="middle" font-size="10" fill="#9B7A7E" id="ringGrams">0 g</text>
+        </svg>
+        <div class="ring-info">
+          <div class="ring-val" id="todayTotal">0 g</div>
+          <div class="ring-sub" id="todayGoalLabel">of 90 g goal</div>
+          <div class="ring-sub" id="todayLeft" style="color:var(--rose-dark)"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Add entry</h2>
+      <div class="mode-toggle">
+        <div class="mode-btn active" id="modeA" onclick="setMode('direct')">Direct grams</div>
+        <div class="mode-btn" id="modeB" onclick="setMode('calc')">Per 100 g</div>
+      </div>
+      <div id="modeDirect">
+        <div class="row">
+          <div class="col"><label>Food name</label><input type="text" id="dName" placeholder="Chicken breast"></div>
+          <div class="col" style="max-width:90px"><label>Protein, g</label><input type="number" id="dGrams" min="0" placeholder="30"></div>
+        </div>
+      </div>
+      <div id="modeCalc" style="display:none">
+        <div class="row" style="margin-bottom:8px">
+          <div class="col"><label>Food name</label><input type="text" id="cName" placeholder="Greek yogurt"></div>
+        </div>
+        <div class="row">
+          <div class="col"><label>Protein per 100 g</label><input type="number" id="cPer100" min="0" placeholder="10" oninput="calcPreview()"></div>
+          <div class="col"><label>Weight eaten, g</label><input type="number" id="cWeight" min="0" placeholder="200" oninput="calcPreview()"></div>
+          <div class="col" style="max-width:70px"><label>Result</label><div id="calcResult" style="font-size:15px;color:var(--goal-color);padding:9px 0;font-weight:500">0 g</div></div>
+        </div>
+      </div>
+      <button class="btn btn-add" style="margin-top:14px;width:100%" onclick="addEntry()">Add</button>
+    </div>
+    <div class="card">
+      <h2>Log</h2>
+      <div id="logList"><div style="font-size:13px;color:var(--text-light);padding:8px 0">No entries yet</div></div>
+    </div>
+  </div>
+
+  <div class="page" id="pageStats">
+    <h2 style="font-size:18px;margin-bottom:14px">Statistics</h2>
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" onclick="showStat('week',this)">Week</button>
+        <button class="tab" onclick="showStat('month',this)">Month</button>
+      </div>
+      <div id="statWeek" class="section active">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-val" id="sAvg">0</div><div class="stat-lbl">avg g/day</div></div>
+          <div class="stat-card"><div class="stat-val" id="sMax">0</div><div class="stat-lbl">max g/day</div></div>
+          <div class="stat-card"><div class="stat-val" id="sDays">0</div><div class="stat-lbl">goal days</div></div>
+        </div>
+        <div style="position:relative;width:100%;height:180px"><canvas id="weekChart" role="img" aria-label="Weekly protein intake bar chart">Weekly protein data.</canvas></div>
+      </div>
+      <div id="statMonth" class="section">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+          <button class="btn btn-sm" onclick="changeMonth(-1)">&#8249;</button>
+          <span id="monthLabel" style="font-size:14px;color:var(--text);flex:1;text-align:center"></span>
+          <button class="btn btn-sm" onclick="changeMonth(1)">&#8250;</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:6px">
+          <div style="text-align:center;font-size:11px;color:var(--text-light)">Mo</div>
+          <div style="text-align:center;font-size:11px;color:var(--text-light)">Tu</div>
+          <div style="text-align:center;font-size:11px;color:var(--text-light)">We</div>
+          <div style="text-align:center;font-size:11px;color:var(--text-light)">Th</div>
+          <div style="text-align:center;font-size:11px;color:var(--text-light)">Fr</div>
+          <div style="text-align:center;font-size:11px;color:var(--text-light)">Sa</div>
+          <div style="text-align:center;font-size:11px;color:var(--text-light)">Su</div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div style="display:flex;gap:12px;margin-top:10px">
+          <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-light)"><span style="width:12px;height:12px;border-radius:3px;background:#E8B4B8;display:inline-block"></span>Has data</span>
+          <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-light)"><span style="width:12px;height:12px;border-radius:3px;background:#C4777D;display:inline-block"></span>Goal met</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="navToday" onclick="showPage('Tday',this)">
+    <span class="nav-icon">○</span>Today
+  </button>
+  <button class="nav-btn" id="navStats" onclick="showPage('Stats',this)">
+    <span class="nav-icon">▦</span>Stats
+  </button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const CIRC=2*Math.PI*44;
+let viewMonth=new Date();viewMonth.setDate(1);
+let weekChart=null;
+let inputMode='direct';
+
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function load(){return JSON.parse(localStorage.getItem('pt_data')||'{}')}
+function save(data){localStorage.setItem('pt_data',JSON.stringify(data))}
+function getGoal(){return parseInt(localStorage.getItem('pt_goal')||'90')}
+
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page'+id).classList.add('active');
+  el.classList.add('active');
+  if(id==='Stats') renderStats();
+}
+
+function saveGoal(){
+  const v=parseInt(document.getElementById('goalInput').value)||90;
+  localStorage.setItem('pt_goal',v);
+  render();
+}
+
+function setMode(m){
+  inputMode=m;
+  document.getElementById('modeDirect').style.display=m==='direct'?'block':'none';
+  document.getElementById('modeCalc').style.display=m==='calc'?'block':'none';
+  document.getElementById('modeA').className='mode-btn'+(m==='direct'?' active':'');
+  document.getElementById('modeB').className='mode-btn'+(m==='calc'?' active':'');
+}
+
+function calcPreview(){
+  const p=parseFloat(document.getElementById('cPer100').value)||0;
+  const w=parseFloat(document.getElementById('cWeight').value)||0;
+  document.getElementById('calcResult').textContent=Math.round(p*w/100)+' g';
+}
+
+function addEntry(){
+  let name,grams;
+  if(inputMode==='direct'){
+    name=document.getElementById('dName').value.trim()||'Food';
+    grams=parseFloat(document.getElementById('dGrams').value)||0;
+  } else {
+    name=document.getElementById('cName').value.trim()||'Food';
+    const p=parseFloat(document.getElementById('cPer100').value)||0;
+    const w=parseFloat(document.getElementById('cWeight').value)||0;
+    grams=Math.round(p*w/100);
+  }
+  if(grams<=0) return;
+  const data=load();
+  const k=todayKey();
+  if(!data[k]) data[k]=[];
+  data[k].push({name,grams,id:Date.now()});
+  save(data);
+  document.getElementById('dName').value='';
+  document.getElementById('dGrams').value='';
+  document.getElementById('cName').value='';
+  document.getElementById('cPer100').value='';
+  document.getElementById('cWeight').value='';
+  document.getElementById('calcResult').textContent='0 g';
+  render();
+}
+
+function deleteEntry(id){
+  const data=load();
+  const k=todayKey();
+  if(data[k]) data[k]=data[k].filter(e=>e.id!==id);
+  save(data);
+  render();
+}
+
+function render(){
+  const goal=getGoal();
+  document.getElementById('goalInput').value=goal;
+  const data=load();
+  const k=todayKey();
+  const entries=data[k]||[];
+  const total=entries.reduce((s,e)=>s+e.grams,0);
+  const pct=Math.min(100,Math.round(total/goal*100));
+  document.getElementById('ringArc').style.strokeDashoffset=CIRC*(1-pct/100);
+  document.getElementById('ringPct').textContent=pct+'%';
+  document.getElementById('ringGrams').textContent=total+' g';
+  document.getElementById('todayTotal').textContent=total+' g';
+  document.getElementById('todayGoalLabel').textContent='of '+goal+' g goal';
+  const left=goal-total;
+  document.getElementById('todayLeft').textContent=left>0?left+' g to go':'Goal reached!';
+  const ll=document.getElementById('logList');
+  if(!entries.length){
+    ll.innerHTML='<div style="font-size:13px;color:var(--text-light);padding:8px 0">No entries yet</div>';
+  } else {
+    ll.innerHTML=entries.map(e=>`<div class="log-item"><span class="log-name">${e.name}</span><span style="display:flex;align-items:center;gap:10px"><span class="log-g">${e.grams} g</span><button class="del-btn" onclick="deleteEntry(${e.id})">&#215;</button></span></div>`).join('');
+  }
+}
+
+function renderStats(){
+  const data=load();
+  const goal=getGoal();
+  renderWeek(data,goal);
+  renderMonth(data,goal);
+}
+
+function renderWeek(data,goal){
+  const labels=[],vals=[],colors=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const k=dateKey(d);
+    const t=(data[k]||[]).reduce((s,e)=>s+e.grams,0);
+    labels.push(['Mo','Tu','We','Th','Fr','Sa','Su'][d.getDay()===0?6:d.getDay()-1]);
+    vals.push(t);
+    colors.push(t>=goal?'#C4777D':'#E8B4B8');
+  }
+  const nonzero=vals.filter(v=>v>0);
+  const avg=nonzero.length?Math.round(nonzero.reduce((a,b)=>a+b,0)/nonzero.length):0;
+  document.getElementById('sAvg').textContent=avg;
+  document.getElementById('sMax').textContent=Math.max(...vals);
+  document.getElementById('sDays').textContent=vals.filter(v=>v>=goal).length+'/7';
+  const ctx=document.getElementById('weekChart').getContext('2d');
+  if(weekChart) weekChart.destroy();
+  weekChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{data:vals,backgroundColor:colors,borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+' g'}}},scales:{x:{grid:{display:false},ticks:{color:'#9B7A7E',font:{size:12}}},y:{grid:{color:'rgba(200,160,165,0.15)'},ticks:{color:'#9B7A7E',font:{size:11},callback:v=>v+'g'},beginAtZero:true}}}
+  });
+}
+
+function changeMonth(dir){
+  viewMonth.setMonth(viewMonth.getMonth()+dir);
+  renderMonth(load(),getGoal());
+}
+
+function renderMonth(data,goal){
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const y=viewMonth.getFullYear(),m=viewMonth.getMonth();
+  document.getElementById('monthLabel').textContent=months[m]+' '+y;
+  const firstDay=new Date(y,m,1);
+  const lastDay=new Date(y,m+1,0);
+  let startDow=firstDay.getDay();
+  if(startDow===0) startDow=7;
+  startDow--;
+  let html='';
+  for(let i=0;i<startDow;i++) html+='<div class="cal-cell no-month"></div>';
+  for(let d=1;d<=lastDay.getDate();d++){
+    const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const total=(data[k]||[]).reduce((s,e)=>s+e.grams,0);
+    let cls='cal-cell empty';
+    if(total>0&&total<goal) cls='cal-cell has-data';
+    else if(total>=goal) cls='cal-cell goal-met';
+    html+=`<div class="${cls}">${d}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML=html;
+}
+
+function showStat(tab,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('stat'+tab.charAt(0).toUpperCase()+tab.slice(1)).classList.add('active');
+  el.classList.add('active');
+}
+
+render();
+</script>
+</body>
+</html>
